@@ -24,7 +24,7 @@ available at https://pyranges1.readthedocs.io/
 ```
 # Unreleased
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
-- Remove `PyRanges.promoters()`. Build windows with `five_end().extend_ranges()` (gh-213).
+- **breaking, gh-213**: Remove `PyRanges.promoters()`. For stranded ranges, use `gr.five_end().extend_ranges(ext_5=upstream, ext_3=downstream - 1)`.
 
 # 1.5.2 (27.10.26)
 - Project transcript queries through Rust, retaining original query/exon order, indices, strand composition and optional metadata. Negative offsets retain their transcript-end interpretation. References whose ids span multiple chromosomes or strands retain the pandas path. Requires ruranges >= 0.2.9.
