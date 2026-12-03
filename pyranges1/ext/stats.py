@@ -327,7 +327,7 @@ def mcc(
                 rowdicts.append({"T": lt, "F": lf, "TP": tp, "FP": fp, "TN": tn, "FN": fn, "MCC": 1})
             else:
                 for _strand in ["+", "-"]:
-                    tp = t[use_strand].length
+                    tp = t.loci[_strand].length
                     fn = 0
                     tn = genome_length - tp
                     fp = 0
@@ -350,9 +350,9 @@ def mcc(
             tp_gr = j.combine_interval_columns().merge_overlaps(use_strand=use_strand)
             if use_strand:
                 for _strand in ["+", "-"]:
-                    tp = tp_gr[_strand].length
-                    fp = f[_strand].length - tp
-                    fn = t[_strand].length - tp
+                    tp = tp_gr.loci[_strand].length
+                    fp = f.loci[_strand].length - tp
+                    fn = t.loci[_strand].length - tp
                     tn = genome_length - (tp + fp + fn)
                     mcc = _mcc(tp, fp, tn, fn)
                     rowdicts.extend(
