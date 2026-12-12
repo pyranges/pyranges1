@@ -23,6 +23,7 @@ available at https://pyranges1.readthedocs.io/
 
 ```
 # Unreleased
+- Return zero records from `read_pairs` and `read_paf` when `nrows=0`.
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 
 # 1.5.2 (27.10.26)
