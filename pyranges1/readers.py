@@ -1601,7 +1601,7 @@ def read_pairs(
 
     n = 0
     with opener(path, "rt") as fh:
-        for line in fh:
+        for line in fh if nrows != 0 else ():
             if line.startswith("#"):
                 continue
             parts = line.rstrip("\n").split("\t")
@@ -1750,7 +1750,7 @@ def read_paf(  # noqa: C901, PLR0912, PLR0915
 
     n = 0
     with opener(path, "rt") as fh:
-        for line in fh:
+        for line in fh if nrows != 0 else ():
             if line.startswith("#"):
                 continue
             parts = line.rstrip("\n").split("\t")
