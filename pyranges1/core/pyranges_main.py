@@ -3009,7 +3009,10 @@ class PyRanges(RangeFrame):
 
         """
         _other, by = prepare_by_binary(self, other=other, strand_behavior=strand_behavior, match_by=match_by)
-        gr = super().overlap(
+        # Row labels may repeat, e.g. after tile_ranges, so invert tells the rows apart by position.
+        rows = self.set_axis(pd.RangeIndex(len(self))) if invert else self
+        gr = RangeFrame.overlap(
+            rows,
             _other,
             match_by=by,
             slack=slack,
@@ -3019,7 +3022,7 @@ class PyRanges(RangeFrame):
         )
 
         if invert:
-            gr = self.loc[~self.index.isin(gr.index)].copy()
+            gr = self.take(rows.index.difference(gr.index).to_numpy())
 
         return ensure_pyranges(gr)
 

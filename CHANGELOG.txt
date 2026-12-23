@@ -1,4 +1,5 @@
 # Unreleased
+- `overlap(invert=True)` compares rows instead of row labels. Where labels repeat, as after `tile_ranges` or `window_ranges`, one overlapping row removed every row with the same label.
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 
 # 1.5.2 (27.10.26)
