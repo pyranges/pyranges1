@@ -23,6 +23,7 @@ available at https://pyranges1.readthedocs.io/
 
 ```
 # Unreleased
+- `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 - Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
