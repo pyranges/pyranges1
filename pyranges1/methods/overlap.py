@@ -6,12 +6,17 @@ from numpy.typing import NDArray
 
 from pyranges1.core.names import (
     END_COL,
+    OVERLAP_FIRST,
     RANGE_COLS,
     START_COL,
     VALID_BY_TYPES,
     VALID_OVERLAP_TYPE,
 )
-from pyranges1.core.pyranges_helpers import factorize_binary, validate_and_convert_multiple
+from pyranges1.core.pyranges_helpers import (
+    factorize_binary,
+    validate_and_convert_multiple,
+    validate_and_convert_overlap_multiple,
+)
 
 if TYPE_CHECKING:
     from pyranges1 import RangeFrame
@@ -55,20 +60,28 @@ def _overlap(
     df2: "RangeFrame",
     *,
     by: VALID_BY_TYPES,
-    multiple: VALID_OVERLAP_TYPE = "all",
+    multiple: bool,
     contained: bool = False,
+    invert: bool = False,
     slack: int = 0,
     preserve_input_order: bool = True,
 ) -> pd.DataFrame:
+    mode = validate_and_convert_overlap_multiple(multiple)
+    # Inversion only needs to know which rows matched, regardless of hit count or order.
     idx1, _ = _both_idxs(
         df=df,
         df2=df2,
         by=by,
-        multiple=multiple,
+        multiple=OVERLAP_FIRST if invert else mode,
         contained=contained,
         slack=slack,
-        preserve_input_order=preserve_input_order,
+        preserve_input_order=preserve_input_order and not invert,
     )
+    if invert:
+        # Index labels can repeat after tiling or concatenation. Use row positions throughout.
+        keep = np.ones(len(df), dtype=bool)
+        keep[idx1] = False
+        return df.take(np.flatnonzero(keep))
     return df.take(idx1)
 
 

@@ -120,7 +120,9 @@ Let's now filter the rows of the other PyRanges object:
 Note above how intervals overlapping with more than one interval in the other PyRanges are not reported multiple times.
 Use ``multiple=True`` to do so.
 
-To get the self intervals **without overlap** in other, use ``invert=True``:
+Use ``invert=True`` to keep each row of self that has **no overlap** in other.
+Rows retain their original index labels. If two rows share a label, an overlap
+on one row does not remove the other.
 
   >>> a.overlap(b, invert=True)
     index  |    Chromosome      Start      End  Strand
