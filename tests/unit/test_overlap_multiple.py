@@ -42,6 +42,15 @@ def test_both_overlaps_default_to_filtering() -> None:
     assert len(PLAIN.overlap(PLAIN_READS)) == 1
 
 
+def test_inverted_overlap_preserves_unmatched_rows_with_repeated_labels() -> None:
+    peaks = pr.PyRanges(
+        {"Chromosome": ["chr1"] * 4, "Start": [300, 100, 400, 200], "End": [310, 200, 410, 210]},
+        index=[7, 2, 2, 7],
+    )
+    # Both reads hit only the second row. The third row shares its label.
+    assert peaks.overlap(READS, invert=True, multiple=True).equals(peaks.iloc[[0, 2, 3]])
+
+
 def test_both_overlaps_take_the_same_argument() -> None:
     """The override and the method it overrides now read `multiple` identically."""
     for multiple in (True, False):
