@@ -1,7 +1,13 @@
 # Unreleased
+- `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
+- `overlap(invert=True)` compares rows instead of row labels. Where labels repeat, as after `tile_ranges` or `window_ranges`, one overlapping row removed every row with the same label (gh-222).
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
+- `window_ranges(add_window_id=True)` numbers the windows of negative-strand groups, and those cut with `use_strand=False`, correctly. Two pieces of one window could get different ids, and pieces of different windows the same one (gh-223).
+- `window_ranges(group_by=...)` starts anew on each chromosome, and on each strand when strand-aware. A group found on two chromosomes was cut as one or as two groups, depending on which other groups were in the table (gh-223).
+- Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
 - Fix `seqs.translate` with genetic codes 27 to 30: CTG is leucine, not alanine, as in NCBI gc.prt 4.3 and later.
+- `stats.simes(keep_position=True)` now computes Simes p-values using the requested grouping columns and reports each group's genomic span. Thanks to Chen-Yang Su (@chenyangsu) for reporting and fixing this in pyranges/pyranges0#417 (gh-218).
 
 # 1.5.2 (27.10.26)
 - Project transcript queries through Rust, retaining original query/exon order, indices, strand composition and optional metadata. Negative offsets retain their transcript-end interpretation. References whose ids span multiple chromosomes or strands retain the pandas path. Requires ruranges >= 0.2.9.

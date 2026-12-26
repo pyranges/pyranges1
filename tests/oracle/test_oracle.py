@@ -105,6 +105,17 @@ def test_overlap_count_join(seed: int, slack: int) -> None:
 
 @pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("slack", SLACKS)
+def test_overlap_invert(seed: int, slack: int) -> None:
+    """overlap(invert=True) = the rows that pair with nothing, whatever their row labels are."""
+    a, b = random_frame(seed), random_frame(seed + 1000)
+    a.index = np.random.default_rng(seed).integers(0, 5, len(a))  # labels repeat, as after tile_ranges
+    want = [x for x in rows(a) if not any(pairs(x, y, slack) for y in rows(b))]
+
+    assert rows(a.overlap(b, slack=slack, invert=True)) == want
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("slack", SLACKS)
 def test_merge_and_cluster(seed: int, slack: int) -> None:
     """merge(A) = the hulls of the components; cluster(A) = the components."""
     a = random_frame(seed)
@@ -209,3 +220,27 @@ def test_nearest(seed: int) -> None:
     got = a.assign(i=range(len(ra))).nearest_ranges(b.assign(j=range(len(rb))))
     assert set(zip(got["i"], got["j_b"], got["Distance"], strict=True)) == expected
     assert len(got) == len(expected)
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("use_strand", [True, False])
+def test_window_id(seed: int, use_strand: bool) -> None:
+    """Base n of a group, counted 5' to 3' from 0, lies in window n // window_size + 1."""
+    rng = np.random.default_rng(seed)
+    size = 1 + seed % 9
+    a = random_frame(seed, n=30).assign(Tx=rng.choice(["t1", "t2"], 30)).drop_duplicates()
+    a = a.assign(Strand=rng.choice(["+", "-"], len(a))).reset_index(drop=True)
+
+    want = []
+    for _, group in pd.DataFrame(a).groupby(["Chromosome", "Tx", *(["Strand"] if use_strand else [])]):
+        exons = group.sort_values(["Start", "End"])
+        bases_of_group = [(i, x) for i, s, e in exons[["Start", "End"]].itertuples() for x in range(s, e)]
+        if use_strand and exons["Strand"].iloc[0] == "-":
+            bases_of_group.reverse()
+        pieces: dict[tuple[int, int], list[int]] = {}
+        for n, (i, x) in enumerate(bases_of_group):
+            pieces.setdefault((i, n // size + 1), []).append(x)
+        want += [(i, min(xs), max(xs) + 1, window) for (i, window), xs in pieces.items()]
+
+    got = a.window_ranges(size, use_strand=use_strand, group_by="Tx", add_window_id=True)
+    assert sorted(zip(got.index, got["Start"], got["End"], got["window_id"], strict=True)) == sorted(want)

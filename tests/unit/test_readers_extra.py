@@ -66,6 +66,22 @@ def test_read_pairs_nrows() -> None:
     assert gr["ReadID"].tolist() == ["r1"]
 
 
+@pytest.mark.parametrize(
+    ("reader", "name", "contents"),
+    [
+        (pr.read_pairs, "example.pairs", PAIRS),
+        (pr.read_paf, "example.paf", "q1\t100\t10\t90\t+\tchr1\t1000\t200\t280\t75\t80\t60\tNM:i:5\n"),
+    ],
+)
+def test_streaming_reader_nrows_zero(tmp_path, reader, name, contents) -> None:
+    path = tmp_path / name
+    path.write_text(contents, encoding="utf-8")
+    assert len(reader(path, nrows=1)) == 1
+    empty = tmp_path / f"empty-{name}"
+    empty.touch()
+    assert reader(path, nrows=0).equals(reader(empty))
+
+
 def test_read_pairs_bad_anchor() -> None:
     with pytest.raises(ValueError, match="anchor must be"):
         pr.read_pairs(_write_pairs(PAIRS), anchor="3")

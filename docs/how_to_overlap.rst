@@ -120,7 +120,9 @@ Let's now filter the rows of the other PyRanges object:
 Note above how intervals overlapping with more than one interval in the other PyRanges are not reported multiple times.
 Use ``multiple=True`` to do so.
 
-To get the self intervals **without overlap** in other, use ``invert=True``:
+Use ``invert=True`` to keep each row of self that has **no overlap** in other.
+Rows retain their original index labels. If two rows share a label, an overlap
+on one row does not remove the other.
 
   >>> a.overlap(b, invert=True)
     index  |    Chromosome      Start      End  Strand
@@ -898,7 +900,7 @@ Definitions
 
 The operations above, stated exactly. Intervals are half-open, ``[Start, End)``. Only intervals on the
 same chromosome are compared, and also on the same strand or with equal ``match_by`` values when those
-arguments ask for it. ``tests/unit/test_oracle.py`` checks each definition against a brute-force
+arguments ask for it. ``tests/oracle/test_oracle.py`` checks each definition against a brute-force
 implementation on random intervals.
 
 **Overlap, with slack.** Intervals ``a`` and ``b`` overlap under ``slack`` *k* when::
