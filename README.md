@@ -24,6 +24,7 @@ available at https://pyranges1.readthedocs.io/
 ```
 # Unreleased
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
+- Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
 - `stats.simes(keep_position=True)` now computes Simes p-values using the requested grouping columns and reports each group's genomic span. Thanks to Chen-Yang Su (@chenyangsu) for reporting and fixing this in pyranges/pyranges0#417 (gh-218).
 
