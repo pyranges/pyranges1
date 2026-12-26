@@ -477,8 +477,9 @@ def extend_orfs(  # noqa: C901,PLR0912,PLR0915
             found_stop_selector[found_stop_selector] = z != -1
             pup.loc[found_stop_selector, "__up_stop_dist"] = z[z != -1] + ic * chunk_size
 
-            no_stop_off_bounds = selector.copy()
-            no_stop_off_bounds[no_stop_off_bounds] = z == -1
+            # without a stop in this chunk, the search goes on in the next one unless the sequence ends here
+            no_stop_off_bounds = selector & pup["__out_of_bounds"]
+            no_stop_off_bounds[selector] &= z == -1
 
             if keep_off_bounds:
                 # focus on intervals that reached out of bounds in this iteration and did not find a stop:
@@ -503,7 +504,9 @@ def extend_orfs(  # noqa: C901,PLR0912,PLR0915
                     pup.loc[found_start_selector, "__up_start_dist"] = w[w != -1] + ic * chunk_size
                 else:
                     found_start_and_stop_selector = found_start_selector & ~no_stop_off_bounds
-                    pup.loc[found_start_and_stop_selector, "__up_start_dist"] = w[w != -1] + ic * chunk_size
+                    pup.loc[found_start_and_stop_selector, "__up_start_dist"] = (
+                        w[found_start_and_stop_selector[selector]] + ic * chunk_size
+                    )
             else:
                 # if no starts are provided, the start is whatever comes after the stop
                 pup.loc[found_stop_selector, "__up_start_dist"] = pup.loc[found_stop_selector, "__up_stop_dist"] - 3
@@ -555,8 +558,8 @@ def extend_orfs(  # noqa: C901,PLR0912,PLR0915
                 # focus on intervals that reached out of bounds in this iteration and did not find a stop:
                 #  record their max extension as down_stop_dist
 
-                no_stop_off_bounds = selector.copy()
-                no_stop_off_bounds[no_stop_off_bounds] = z == -1
+                no_stop_off_bounds = selector & pdo["__out_of_bounds"]
+                no_stop_off_bounds[selector] &= z == -1
 
                 pdo.loc[no_stop_off_bounds, "__down_stop_dist"] = (
                     pdo.loc[no_stop_off_bounds, END_COL] - pdo.loc[no_stop_off_bounds, START_COL]
@@ -716,7 +719,9 @@ def _find_leftmost_start(row, motifs, chunk_size) -> int:
     """Return distance from end of seq of 1st codon position of leftmost start AFTER the pos in column __up_stop_dist."""
     seq = row["__seq"]
     stop_pos = row["__up_stop_dist"]
-    start_search = (3 + len(seq) - (stop_pos % chunk_size)) if stop_pos != -1 else 0
+    # distance of the stop within this chunk: from 3 for its last codon to chunk_size for its first
+    stop_in_chunk = (stop_pos - 1) % chunk_size + 1
+    start_search = (3 + len(seq) - stop_in_chunk) if stop_pos != -1 else 0
     # we search starting from the position next to the stop
     for i in range(start_search, len(seq), 3):
         if seq[i : i + 3] in motifs:

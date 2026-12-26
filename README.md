@@ -22,6 +22,9 @@ available at https://pyranges1.readthedocs.io/
 ## Recent Changelog
 
 ```
+# Unreleased
+- `orfs.extend_orfs` no longer depends on `chunk_size`. With `keep_off_bounds=True`, an interval without a stop codon in the first chunk (900 nt by default) was extended by that chunk only, instead of to the next stop or the end of the sequence. A start codon was missed if the stop before it was the last codon read in a chunk. `keep_off_bounds=True` could also raise a `ValueError` if several intervals had a start codon but no stop codon upstream (gh-227).
+
 # 1.5.3 (26.12.26)
 - `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
 - `to_gtf` writes several tags as repeated `tag` attributes (`tag "a"; tag "b";`), as in Ensembl and GENCODE files, instead of one comma-separated value. A comma in a `tag` value now always separates tags. By @CaptainLabMan (gh-215).
