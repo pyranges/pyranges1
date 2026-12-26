@@ -1,5 +1,6 @@
 # Unreleased
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
+- Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
 - Fix `seqs.translate` with genetic codes 27 to 30: CTG is leucine, not alanine, as in NCBI gc.prt 4.3 and later.
 
 # 1.5.2 (27.10.26)
