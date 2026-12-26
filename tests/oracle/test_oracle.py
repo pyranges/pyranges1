@@ -105,6 +105,17 @@ def test_overlap_count_join(seed: int, slack: int) -> None:
 
 @pytest.mark.parametrize("seed", SEEDS)
 @pytest.mark.parametrize("slack", SLACKS)
+def test_overlap_invert(seed: int, slack: int) -> None:
+    """overlap(invert=True) = the rows that pair with nothing, whatever their row labels are."""
+    a, b = random_frame(seed), random_frame(seed + 1000)
+    a.index = np.random.default_rng(seed).integers(0, 5, len(a))  # labels repeat, as after tile_ranges
+    want = [x for x in rows(a) if not any(pairs(x, y, slack) for y in rows(b))]
+
+    assert rows(a.overlap(b, slack=slack, invert=True)) == want
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+@pytest.mark.parametrize("slack", SLACKS)
 def test_merge_and_cluster(seed: int, slack: int) -> None:
     """merge(A) = the hulls of the components; cluster(A) = the components."""
     a = random_frame(seed)
