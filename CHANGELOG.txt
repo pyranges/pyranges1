@@ -1,4 +1,5 @@
 # Unreleased
+- `overlap(invert=True)` compares rows instead of row labels. Where labels repeat, as after `tile_ranges` or `window_ranges`, one overlapping row removed every row with the same label (gh-222).
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 - Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).

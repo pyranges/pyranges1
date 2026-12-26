@@ -2841,7 +2841,8 @@ class PyRanges(RangeFrame):
             If provided, only overlapping intervals with an equal value in column(s) `match_by` are reported.
 
         invert : bool, default False
-            If True, return intervals that do not overlap instead, according to all criteria specified
+            If True, return each row with no matching interval once, preserving its index label.
+            Rows with the same label are evaluated independently.
 
         preserve_input_order : bool, default True
             Whether to preserve the original input order in the result.
@@ -3008,19 +3009,19 @@ class PyRanges(RangeFrame):
         Contains 1 chromosomes and 1 strands.
 
         """
+        from pyranges1.methods.overlap import _overlap
+
         _other, by = prepare_by_binary(self, other=other, strand_behavior=strand_behavior, match_by=match_by)
-        gr = super().overlap(
+        gr = _overlap(
+            self,
             _other,
-            match_by=by,
+            by=by,
             slack=slack,
             multiple=multiple,
-            contained_intervals_only=contained_intervals_only,
+            contained=contained_intervals_only,
+            invert=invert,
             preserve_input_order=preserve_input_order,
         )
-
-        if invert:
-            gr = self.loc[~self.index.isin(gr.index)].copy()
-
         return ensure_pyranges(gr)
 
     def set_intersect_overlaps(

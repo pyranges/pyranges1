@@ -165,6 +165,10 @@ fixed. At the time of writing, the test commands are these
 	    pytest --doctest-modules pyranges1
 	    pytest tests/unit
 
+Run ``pytest tests/oracle`` to compare interval operations against brute-force
+implementations on small random inputs. Pull request CI includes these checks.
+Plain ``pytest``, the local check script and ``/rerun-precommit`` leave them out.
+
 The up-to-date test commands can be found in the tox section of the repo 
 `pyproject.toml <https://github.com/pyranges/pyranges1/blob/master/pyproject.toml>`_ configuration file. 
 

@@ -27,12 +27,7 @@ from pyranges1.core.names import (
     VALID_TIES_TYPE,
     CombineIntervalColumnsOperation,
 )
-from pyranges1.core.pyranges_helpers import (
-    arg_to_list,
-    factorize,
-    factorize_binary,
-    validate_and_convert_overlap_multiple,
-)
+from pyranges1.core.pyranges_helpers import arg_to_list, factorize, factorize_binary
 from pyranges1.core.tostring import tohtml, tostring
 from pyranges1.methods.complement_overlaps import _complement_overlaps
 from pyranges1.methods.join import _both_dfs
@@ -657,7 +652,7 @@ class RangeFrame(pd.DataFrame):
             other,
             by=by,
             slack=slack,
-            multiple=validate_and_convert_overlap_multiple(multiple),
+            multiple=multiple,
             contained=contained_intervals_only,
             preserve_input_order=preserve_input_order,
         )
