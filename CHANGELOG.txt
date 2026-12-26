@@ -6,6 +6,8 @@
 - `window_ranges(add_window_id=True)` numbers the windows of negative-strand groups, and those cut with `use_strand=False`, correctly. Two pieces of one window could get different ids, and pieces of different windows the same one (gh-223).
 - `window_ranges(group_by=...)` starts anew on each chromosome, and on each strand when strand-aware. A group found on two chromosomes was cut as one or as two groups, depending on which other groups were in the table (gh-223).
 - Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
+- `read_bed` raises a `ValueError` for files with more than 12 columns, or reads the extra ones as `Column13`, `Column14` and so on with `allow_extra_columns=True`. The first columns silently became the index, so the others got the wrong names: with 14 columns, `Start` held the names and `End` the scores. Ports pyranges/pyranges0#427 by @KainanP (gh-225).
+- `stats.jaccard` uses `strand_behavior` for the intersection too, not only for the union. With `"ignore"` or `"opposite"` on stranded data the result was wrong. Found by JING Huihao (@Egbertjing) in pyranges/pyranges0#433 (gh-225).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
 - Fix `seqs.translate` with genetic codes 27 to 30: CTG is leucine, not alanine, as in NCBI gc.prt 4.3 and later (gh-224).
 - `stats.simes(keep_position=True)` now computes Simes p-values using the requested grouping columns and reports each group's genomic span. Thanks to Chen-Yang Su (@chenyangsu) for reporting and fixing this in pyranges/pyranges0#417 (gh-218).
