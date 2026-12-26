@@ -52,6 +52,9 @@ Every pyranger command line must begin with one of these possible readers:
 - :func:`read_parquet <pyranges1.read_parquet>` <path> [<options>]
 - read_csv  <path> [<options>]   # wrapped from Pandas
 
+For ``read_pairs`` and ``read_paf``, ``--nrows`` limits the number of records.
+Comments and short lines do not count. Zero returns an empty result and negative
+limits raise ``ValueError``.
 
 The first reader (unnamed) becomes the “main” PyRanges object.
 Without further operations, pyranger will print its content to stdout::
