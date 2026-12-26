@@ -5917,16 +5917,18 @@ class PyRanges(RangeFrame):
 
         use_strand = validate_and_convert_use_strand(self, use_strand)
         group_by = arg_to_list(group_by)
-        gr, groups = self, None
         if group_by:
             # A group lies on one chromosome and, when strand-aware, on one strand, and has to be one run of rows.
             # Strand is always a sort key, so when it doesn't count, name it last to keep it from splitting groups.
             last = [START_COL, END_COL, STRAND_COL] if self.has_strand and not use_strand else []
             gr = self.sort_ranges(by=[*group_by, *last], use_strand=False)
             groups = prepare_by_single(self, use_strand=use_strand, match_by=group_by)
+            # Group by columns even when an index level has the same name.
+            group_ids = factorize(gr, groups)
+        else:
+            gr = self
+            group_ids = np.arange(len(gr), dtype=np.uint32)
 
-        # Group ids and strands of the rows in the order they are windowed, i.e. sorted.
-        group_ids = factorize_arange(gr, groups)
         negative_strand = (gr[STRAND_COL] == "-").to_numpy() if use_strand else np.zeros(len(gr), dtype=bool)
 
         idx, starts, ends = ruranges.numpy.window(
@@ -5944,10 +5946,14 @@ class PyRanges(RangeFrame):
         if add_window_id and group_by:
             # The window of a piece follows from the bases of its group that come before it, 5' to 3'. To the left
             # of position x, in the row that the piece was cut from, lie to_left + x bases of the group.
-            lengths = (gr[END_COL] - gr[START_COL]).astype(np.int64).groupby(group_ids)
-            to_left = (lengths.cumsum() - gr[END_COL]).to_numpy()[idx]
+            # Mixing uint64 coordinates with signed offsets would promote the calculation to float64.
+            row_ends = gr[END_COL].astype(np.int64)
+            lengths = (row_ends - gr[START_COL].astype(np.int64)).groupby(group_ids)
+            to_left = (lengths.cumsum() - row_ends).to_numpy()[idx]
             total = lengths.transform("sum").to_numpy()[idx]
-            before = np.where(negative_strand[idx], total - (to_left + ends), to_left + starts)
+            reverse = negative_strand[idx]
+            offset = to_left + np.where(reverse, ends, starts).astype(np.int64, copy=False)
+            before = np.where(reverse, total - offset, offset)
             df["window_id"] = before // window_size + 1
 
         # every interval can be processed individually. This may be optimized in the future.
