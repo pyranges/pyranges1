@@ -143,7 +143,7 @@ commands =
     ty check
     python tests/run_doctest_tutorial_howto.py
     pytest --doctest-modules pyranges1
-    pytest tests/unit
+    pytest tests/unit {posargs}
     ruff format --check pyranges1
     ruff check pyranges1
 """
@@ -195,6 +195,7 @@ exclude = ["pyranges1/core/pyranges_groupby.py"]
 allowed-unresolved-imports = ["pyBigWig", "gtfreader._parser", "fisher", "fire"]
 
 [tool.pytest.ini_options]
+testpaths = ["tests/unit"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
     "bedtools: marks tests that require bedtools",

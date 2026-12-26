@@ -900,7 +900,7 @@ Definitions
 
 The operations above, stated exactly. Intervals are half-open, ``[Start, End)``. Only intervals on the
 same chromosome are compared, and also on the same strand or with equal ``match_by`` values when those
-arguments ask for it. ``tests/unit/test_oracle.py`` checks each definition against a brute-force
+arguments ask for it. ``tests/oracle/test_oracle.py`` checks each definition against a brute-force
 implementation on random intervals.
 
 **Overlap, with slack.** Intervals ``a`` and ``b`` overlap under ``slack`` *k* when::
