@@ -22,16 +22,22 @@ available at https://pyranges1.readthedocs.io/
 ## Recent Changelog
 
 ```
-# Unreleased
+# 1.5.3 (26.12.26)
 - `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
-- Honor grouping columns in multi-PyRanges overlap counts (gh-216).
+- `to_gtf` writes several tags as repeated `tag` attributes (`tag "a"; tag "b";`), as in Ensembl and GENCODE files, instead of one comma-separated value. A comma in a `tag` value now always separates tags. By @CaptainLabMan (gh-215).
+- `overlap(invert=True)` compares rows instead of row labels. Where labels repeat, as after `tile_ranges` or `window_ranges`, one overlapping row removed every row with the same label (gh-222).
+- Honor grouping columns in multi-PyRanges overlap counts, and keep them in the output of `split_overlaps(between=True, match_by=...)` (gh-216).
+- `window_ranges(add_window_id=True)` numbers the windows of negative-strand groups, and those cut with `use_strand=False`, correctly. Two pieces of one window could get different ids, and pieces of different windows the same one (gh-223).
+- `window_ranges(group_by=...)` starts anew on each chromosome, and on each strand when strand-aware. A group found on two chromosomes was cut as one or as two groups, depending on which other groups were in the table (gh-223).
 - Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
 - `read_bed` raises a `ValueError` for files with more than 12 columns, or reads the extra ones as `Column13`, `Column14` and so on with `allow_extra_columns=True`. The first columns silently became the index, so the others got the wrong names: with 14 columns, `Start` held the names and `End` the scores. Ports pyranges/pyranges0#427 by @KainanP (gh-225).
 - `stats.jaccard` uses `strand_behavior` for the intersection too, not only for the union. With `"ignore"` or `"opposite"` on stranded data the result was wrong. Found by JING Huihao (@Egbertjing) in pyranges/pyranges0#433 (gh-225).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
+- Fix `seqs.translate` with genetic codes 27 to 30: CTG is leucine, not alanine, as in NCBI gc.prt 4.3 and later (gh-224).
 - `stats.simes(keep_position=True)` now computes Simes p-values using the requested grouping columns and reports each group's genomic span. Thanks to Chen-Yang Su (@chenyangsu) for reporting and fixing this in pyranges/pyranges0#417 (gh-218).
 
 # 1.5.2 (27.10.26)
+Not published on PyPI: these changes are first available there in 1.5.3.
 - Project transcript queries through Rust, retaining original query/exon order, indices, strand composition and optional metadata. Negative offsets retain their transcript-end interpretation. References whose ids span multiple chromosomes or strands retain the pandas path. Requires ruranges >= 0.2.9.
 - Fix the `stats.fisher_exact` docstring example, which passed TN and FN in each other's slots and showed the odds ratio and p-values for the wrong table. Found and fixed by Mohit Arvind Khakharia (@Mohit-Ak) in pyranges/pyranges0#411
 
