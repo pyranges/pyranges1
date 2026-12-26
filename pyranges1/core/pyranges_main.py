@@ -5713,11 +5713,13 @@ class PyRanges(RangeFrame):
             *continuously within each group*: any leftover (partial) window at the end
             of one interval is continued at the start of the next interval with the
             same `group_by` value. The window “phase” resets at group boundaries.
+            Intervals on different chromosomes are never in the same group, and
+            neither are those on different strands unless `use_strand` is False.
 
         add_window_id : bool, default False
             Use only in combination with group_by. If True, adds a column "window_id" with an index-like identifier
             to link the windows split in non-contigous intervals, e.g. because a certain window spans an intron.
-            The window_id starts at 0, and resets for each group.
+            The window_id starts at 1 at the 5' end, and resets for each group.
 
         Returns
         -------
@@ -5904,8 +5906,8 @@ class PyRanges(RangeFrame):
               3  |               2  +              36       40  id1              3
               4  |               2  +              50       54  id1              3
               5  |               2  +              54       60  id1              4
-              6  |               2  -              74       80  id2              1
-              7  |               2  -              70       74  id2              2
+              6  |               2  -              74       80  id2              2
+              7  |               2  -              70       74  id2              3
         PyRanges with 8 rows, 6 columns, and 1 index columns.
         Contains 1 chromosomes and 2 strands.
 
@@ -5916,10 +5918,18 @@ class PyRanges(RangeFrame):
 
         use_strand = validate_and_convert_use_strand(self, use_strand)
         group_by = arg_to_list(group_by)
-        gr = self.sort_ranges(by=group_by, use_strand=False) if group_by else self
+        if group_by:
+            # A group lies on one chromosome and, when strand-aware, on one strand, and has to be one run of rows.
+            # Strand is always a sort key, so when it doesn't count, name it last to keep it from splitting groups.
+            last = [START_COL, END_COL, STRAND_COL] if self.has_strand and not use_strand else []
+            gr = self.sort_ranges(by=[*group_by, *last], use_strand=False)
+            groups = prepare_by_single(self, use_strand=use_strand, match_by=group_by)
+            # Group by columns even when an index level has the same name.
+            group_ids = factorize(gr, groups)
+        else:
+            gr = self
+            group_ids = np.arange(len(gr), dtype=np.uint32)
 
-        # Group ids and strands of the rows in the order they are windowed, i.e. sorted.
-        group_ids = factorize_arange(gr, group_by)
         negative_strand = (gr[STRAND_COL] == "-").to_numpy() if use_strand else np.zeros(len(gr), dtype=bool)
 
         idx, starts, ends = ruranges.numpy.window(
@@ -5935,14 +5945,17 @@ class PyRanges(RangeFrame):
         df = ensure_pyranges(df)
 
         if add_window_id and group_by:
-            df = (df.group_cumsum(group_by, cumsum_start_column="__cstart__", cumsum_end_column="__cend__")).drop(
-                columns="__cstart__"
-            )
-            df = cast("pd.DataFrame", df)
-            df["__is_whole__"] = (df.__cend__ % window_size) == 0
-            df["__do_increm__"] = df.groupby(group_by)["__is_whole__"].shift(fill_value=True)
-            df["window_id"] = df.groupby(group_by)["__do_increm__"].cumsum()
-            df = ensure_pyranges(df.drop(columns=["__cend__", "__is_whole__", "__do_increm__"]))
+            # The window of a piece follows from the bases of its group that come before it, 5' to 3'. To the left
+            # of position x, in the row that the piece was cut from, lie to_left + x bases of the group.
+            # Mixing uint64 coordinates with signed offsets would promote the calculation to float64.
+            row_ends = gr[END_COL].astype(np.int64)
+            lengths = (row_ends - gr[START_COL].astype(np.int64)).groupby(group_ids)
+            to_left = (lengths.cumsum() - row_ends).to_numpy()[idx]
+            total = lengths.transform("sum").to_numpy()[idx]
+            reverse = negative_strand[idx]
+            offset = to_left + np.where(reverse, ends, starts).astype(np.int64, copy=False)
+            before = np.where(reverse, total - offset, offset)
+            df["window_id"] = before // window_size + 1
 
         # every interval can be processed individually. This may be optimized in the future.
         return df

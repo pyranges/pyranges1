@@ -100,7 +100,8 @@ def _column_ranks(values: pd.Series, *, use_natsort: bool, descending: bool) -> 
     """
     codes, uniques = pd.factorize(values, sort=False)
     if len(uniques) == 0:
-        return np.zeros(len(values), dtype=np.uint32), 0
+        # An all-missing key has one rank. Folding in zero ranks would erase earlier keys.
+        return np.zeros(len(values), dtype=np.uint32), int(not values.empty)
 
     if pd.api.types.is_numeric_dtype(uniques) or pd.api.types.is_bool_dtype(uniques):
         # Nothing about ordering numbers needs Rust.
