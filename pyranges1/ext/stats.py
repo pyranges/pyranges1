@@ -791,7 +791,7 @@ def jaccard(
     strand_behavior = validate_and_convert_strand_behavior(p, other, strand_behavior)
     use_strand = use_strand_from_validated_strand_behavior(p, other, strand_behavior)
 
-    intersection_sum = p.set_intersect_overlaps(other).lengths().sum()
+    intersection_sum = p.set_intersect_overlaps(other, strand_behavior=strand_behavior).lengths().sum()
 
     union_sum = 0
     for gr in [p, other]:
