@@ -23,7 +23,7 @@ available at https://pyranges1.readthedocs.io/
 
 ```
 # Unreleased
-- Return zero records from `read_pairs` and `read_paf` when `nrows=0`.
+- `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 
 # 1.5.2 (27.10.26)

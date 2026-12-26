@@ -1510,6 +1510,12 @@ def read_bigbed(f: "str | Path", *, region: str | None = None) -> "PyRanges":
     return ensure_pyranges(df)
 
 
+def _validate_nrows(nrows: int | None) -> None:
+    if nrows is not None and nrows < 0:
+        msg = "nrows must be non-negative"
+        raise ValueError(msg)
+
+
 def read_pairs(
     f: "str | Path",
     /,
@@ -1534,7 +1540,8 @@ def read_pairs(
         Path to a ``.pairs`` or ``.pairs.gz`` file.
 
     nrows : int, optional
-        Stop after reading this many records. Default None (all).
+        Maximum number of records to read. Use zero for an empty result or None
+        (default) for all records. Negative values raise ValueError.
 
     anchor : ``"1"`` or ``"2"``, default ``"1"``
         Which mate of the pair becomes the genomic columns
@@ -1579,6 +1586,7 @@ def read_pairs(
     [199, 899]
 
     """
+    _validate_nrows(nrows)
     if _is_url(f):
         with _local_copy(str(f), storage_options) as local:
             return read_pairs(local, nrows=nrows, anchor=anchor)
@@ -1601,7 +1609,10 @@ def read_pairs(
 
     n = 0
     with opener(path, "rt") as fh:
-        for line in fh if nrows != 0 else ():
+        while nrows is None or n < nrows:
+            line = fh.readline()
+            if not line:
+                break
             if line.startswith("#"):
                 continue
             parts = line.rstrip("\n").split("\t")
@@ -1615,8 +1626,6 @@ def read_pairs(
             strand1.append(parts[5])
             strand2.append(parts[6])
             n += 1
-            if nrows is not None and n >= nrows:
-                break
 
     if anchor == "1":
         a_chrom, a_pos, a_strand = chr1, pos1, strand1
@@ -1671,7 +1680,8 @@ def read_paf(  # noqa: C901, PLR0912, PLR0915
         Path to a ``.paf`` / ``.paf.gz`` file.
 
     nrows : int, optional
-        Stop after this many records. Default None (all).
+        Maximum number of records to read. Use zero for an empty result or None
+        (default) for all records. Negative values raise ValueError.
 
     anchor : ``"target"`` or ``"query"``, default ``"target"``
         Which alignment side becomes the genomic columns (``Chromosome / Start / End``).
@@ -1721,6 +1731,7 @@ def read_paf(  # noqa: C901, PLR0912, PLR0915
     'q1'
 
     """
+    _validate_nrows(nrows)
     if _is_url(f):
         with _local_copy(str(f), storage_options) as local:
             return read_paf(local, nrows=nrows, anchor=anchor)
@@ -1750,7 +1761,10 @@ def read_paf(  # noqa: C901, PLR0912, PLR0915
 
     n = 0
     with opener(path, "rt") as fh:
-        for line in fh if nrows != 0 else ():
+        while nrows is None or n < nrows:
+            line = fh.readline()
+            if not line:
+                break
             if line.startswith("#"):
                 continue
             parts = line.rstrip("\n").split("\t")
@@ -1784,8 +1798,6 @@ def read_paf(  # noqa: C901, PLR0912, PLR0915
                     col.append(None)
 
             n += 1
-            if nrows is not None and n >= nrows:
-                break
 
     if not q_name:
         empty: dict = {
