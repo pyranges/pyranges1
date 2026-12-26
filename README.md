@@ -26,6 +26,8 @@ available at https://pyranges1.readthedocs.io/
 - `read_pairs` and `read_paf` return an empty result for `nrows=0` and raise `ValueError` for negative limits (gh-221).
 - Honor grouping columns in multi-PyRanges overlap counts (gh-216).
 - Preserve unfiltered sites and semicolon-separated filter codes in VCF and BCF (gh-217).
+- `read_bed` raises a `ValueError` for files with more than 12 columns, or reads the extra ones as `Column13`, `Column14` and so on with `allow_extra_columns=True`. The first columns silently became the index, so the others got the wrong names: with 14 columns, `Start` held the names and `End` the scores. Ports pyranges/pyranges0#427 by @KainanP (gh-225).
+- `stats.jaccard` uses `strand_behavior` for the intersection too, not only for the union. With `"ignore"` or `"opposite"` on stranded data the result was wrong. Found by JING Huihao (@Egbertjing) in pyranges/pyranges0#433 (gh-225).
 - Fix `stats.mcc(use_strand=True)`, which raised `KeyError: True` instead of scoring each strand (gh-219).
 - `stats.simes(keep_position=True)` now computes Simes p-values using the requested grouping columns and reports each group's genomic span. Thanks to Chen-Yang Su (@chenyangsu) for reporting and fixing this in pyranges/pyranges0#417 (gh-218).
 

@@ -128,7 +128,7 @@ def from_string(s: str) -> "PyRanges":
     return ensure_pyranges(df)
 
 
-def _read_bed_region(path: "str | Path", region: str, columns: list[str]) -> "PyRanges":
+def _read_bed_region(path: "str | Path", region: str, columns: list[str], *, allow_extra_columns: bool) -> "PyRanges":
     """Read the records of a tabix-indexed BED file that overlap `region`."""
     try:
         import pysam
@@ -154,7 +154,9 @@ def _read_bed_region(path: "str | Path", region: str, columns: list[str]) -> "Py
         return ensure_pyranges(
             pd.DataFrame({c: pd.Series(dtype="int64") for c in columns[:3]}).astype({"Chromosome": "category"})
         )
-    names = columns[: len(first[0].split("\t"))]
+    ncols = len(first[0].split("\t"))
+    columns = _bed_columns(path, ncols, columns, allow_extra_columns=allow_extra_columns)
+    names = columns[:ncols]
     df = pd.read_csv(StringIO("\n".join(lines or first)), sep="\t", header=None, names=names)
     if not lines:
         df = df.iloc[:0]
@@ -163,7 +165,13 @@ def _read_bed_region(path: "str | Path", region: str, columns: list[str]) -> "Py
 
 
 def read_bed(
-    f: Path, /, nrows: int | None = None, *, region: str | None = None, storage_options: dict | None = None
+    f: Path,
+    /,
+    nrows: int | None = None,
+    *,
+    region: str | None = None,
+    storage_options: dict | None = None,
+    allow_extra_columns: bool = False,
 ) -> "PyRanges":
     """Return bed file as PyRanges.
 
@@ -192,6 +200,10 @@ def read_bed(
         Options for the filesystem when `f` is a URL, as fsspec takes them (credentials,
         endpoint, ...). http(s) and ftp URLs need none; for other schemes see `fsspec`.
 
+    allow_extra_columns : bool, default False
+        Whether to read files with more than 12 columns (BED12+N). The extra columns are
+        named by their position: Column13, Column14, and so on.
+
     Notes
     -----
     If you just want to create a PyRanges from a tab-delimited bed-like file,
@@ -206,6 +218,10 @@ def read_bed(
     -------
     PyRanges
 
+    Raises
+    ------
+    ValueError
+        If the file has more than 12 columns and allow_extra_columns is False.
 
     Examples
     --------
@@ -241,10 +257,12 @@ def read_bed(
     # Before the URL branch: pysam reads a remote tabix file through its index
     # instead of copying it.
     if region is not None:
-        return _read_bed_region(str(f) if _is_url(f) else Path(f), region, columns)
+        return _read_bed_region(
+            str(f) if _is_url(f) else Path(f), region, columns, allow_extra_columns=allow_extra_columns
+        )
     if _is_url(f):
         with _local_copy(str(f), storage_options) as local:
-            return read_bed(local, nrows=nrows)
+            return read_bed(local, nrows=nrows, allow_extra_columns=allow_extra_columns)
 
     path = Path(f)
     skip, first_fields, compressed = _bed_preamble(path)
@@ -257,6 +275,7 @@ def read_bed(
         header = 0
 
     ncols = len(first_fields)
+    columns = _bed_columns(f, ncols, columns, allow_extra_columns=allow_extra_columns)
     names = columns[:ncols] if header != 0 else None
 
     # `nrows` stays on the pandas path: pyarrow.csv has no row limit, so reading
@@ -285,6 +304,17 @@ def read_bed(
     _as_sorted_categorical(df, ("Chromosome", "Strand"))
 
     return ensure_pyranges(df)
+
+
+def _bed_columns(f: "str | Path", ncols: int, columns: list[str], *, allow_extra_columns: bool) -> list[str]:
+    """Return names for at least `ncols` columns; with too few, pandas would make the first columns the index."""
+    if ncols > len(columns) and not allow_extra_columns:
+        msg = (
+            f"{f} has {ncols} columns, but a BED file has at most {len(columns)}: {' '.join(columns)}. "
+            f"Use allow_extra_columns=True to read the others as Column{len(columns) + 1} and so on."
+        )
+        raise ValueError(msg)
+    return columns + [f"Column{i + 1}" for i in range(len(columns), ncols)]
 
 
 def _bed_preamble(path: Path) -> tuple[int, list[str], bool]:
