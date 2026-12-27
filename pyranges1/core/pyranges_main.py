@@ -1288,7 +1288,7 @@ class PyRanges(RangeFrame):
         See Also
         --------
         PyRanges.extend_ranges : lengthen intervals at their 5' and/or 3' ends
-        PyRanges.promoters : the region around each 5' end
+        PyRanges.five_end : return the 5' end of intervals or transcripts
         PyRanges.clip_ranges : clip intervals to chromosome bounds
 
         Examples
@@ -1408,6 +1408,19 @@ class PyRanges(RangeFrame):
               0  |    chr1                2        5  +         a
               2  |    chr1                5        8  -         b
         PyRanges with 2 rows, 5 columns, and 1 index columns.
+        Contains 1 chromosomes and 2 strands.
+
+        The region from 2000 bases before each 5' end to 200 bases after it, as returned by
+        GenomicRanges::promoters. The 5' end itself is the first of the 200 bases:
+
+        >>> tx = pr.PyRanges(dict(Chromosome="chr1", Start=[5000, 5000], End=[9000, 9000], Strand=["+", "-"]))
+        >>> tx.five_end().extend_ranges(ext_5=2000, ext_3=199)
+          index  |    Chromosome      Start      End  Strand
+          int64  |    str             int64    int64  str
+        -------  ---  ------------  -------  -------  --------
+              0  |    chr1             3000     5200  +
+              1  |    chr1             8800    11000  -
+        PyRanges with 2 rows, 4 columns, and 1 index columns.
         Contains 1 chromosomes and 2 strands.
 
         """
@@ -5261,60 +5274,6 @@ class PyRanges(RangeFrame):
             strand=strand,
             rpm=rpm,
         )
-
-    def promoters(
-        self,
-        upstream: int = 2000,
-        downstream: int = 200,
-        *,
-        use_strand: VALID_USE_STRAND_TYPE = "auto",
-    ) -> "PyRanges":
-        """Return the promoter region around the 5' end of each interval.
-
-        As GenomicRanges::promoters: [TSS - upstream, TSS + downstream), where the TSS is
-        Start on "+" and unstranded intervals and End on "-" ones, mirrored on "-". The
-        result has one row per interval, and is not clipped to the chromosome; see
-        clip_ranges.
-
-        Parameters
-        ----------
-        upstream : int, default 2000
-            Bases before the 5' end.
-
-        downstream : int, default 200
-            Bases from the 5' end on, into the interval.
-
-        use_strand : {"auto", True, False}, default "auto"
-            Whether "-" intervals start at End. The default "auto" means True if PyRanges
-            has valid strands (see .strand_valid).
-
-        Returns
-        -------
-        PyRanges
-            The promoters, and every other column unchanged.
-
-        See Also
-        --------
-        PyRanges.five_end : the 5' end of each interval
-        PyRanges.upstream : the region upstream of each interval
-        PyRanges.clip_ranges : clip intervals to chromosome bounds
-
-        Examples
-        --------
-        >>> gr = pr.PyRanges(dict(Chromosome="chr1", Start=[100, 100], End=[150, 150], Strand=["+", "-"]))
-        >>> gr.promoters(upstream=20, downstream=5)
-          index  |    Chromosome      Start      End  Strand
-          int64  |    str             int64    int64  str
-        -------  ---  ------------  -------  -------  --------
-              0  |    chr1               80      105  +
-              1  |    chr1              145      170  -
-        PyRanges with 2 rows, 4 columns, and 1 index columns.
-        Contains 1 chromosomes and 2 strands.
-
-        """
-        from pyranges1.methods.resize import _promoters
-
-        return _promoters(self, upstream, downstream, use_strand=validate_and_convert_use_strand(self, use_strand))
 
     def upstream(
         self: "PyRanges",

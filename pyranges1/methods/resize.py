@@ -40,16 +40,3 @@ def _resize(self: "PyRanges", width: int, fix: Literal["start", "end", "center"]
         msg = f"fix must be 'start', 'end' or 'center', got {fix!r}."
         raise ValueError(msg)
     return _with_coordinates(self, new_starts, new_starts + width)
-
-
-def _promoters(self: "PyRanges", upstream: int, downstream: int, *, use_strand: bool) -> "PyRanges":
-    if upstream < 0 or downstream < 0 or upstream + downstream == 0:
-        msg = f"upstream and downstream must be non-negative, and not both 0; got {upstream} and {downstream}."
-        raise ValueError(msg)
-    starts, ends = self[START_COL].to_numpy(), self[END_COL].to_numpy()
-    minus = _minus(self, use_strand=use_strand)
-    return _with_coordinates(
-        self,
-        np.where(minus, ends - downstream, starts - upstream),
-        np.where(minus, ends + upstream, starts + downstream),
-    )
