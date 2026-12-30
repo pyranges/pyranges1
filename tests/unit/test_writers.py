@@ -121,6 +121,27 @@ def test_to_bigbed_roundtrip() -> None:
     Path(bb).unlink()
 
 
+def test_to_bigbed_writes_missing_values(tmp_path) -> None:
+    pytest.importorskip("pybigtools")
+    pytest.importorskip("pyBigWig")
+    gr = pr.PyRanges(
+        {
+            "Chromosome": ["chr1", "chr1"],
+            "Start": [10, 30],
+            "End": [20, 45],
+            "Name": ["g1", None],
+            "Score": [1.5, None],
+            "Count": pd.array([None, 3], dtype="Int64"),
+        },
+    )
+    path = str(tmp_path / "missing.bb")
+    gr.to_bigbed(path)
+    back = pr.read_bigbed(path)
+    assert back["Name"].tolist() == ["g1", "."]
+    pd.testing.assert_series_equal(back["Score"], pd.Series([1.5, None], name="Score"))
+    pd.testing.assert_series_equal(back["Count"], pd.Series([None, 3.0], name="Count"))
+
+
 def test_to_bigbed_bed3_roundtrip(tmp_path) -> None:
     pytest.importorskip("pybigtools")
     gr = pr.PyRanges({"Chromosome": ["chr1", "chr1", "chr2"], "Start": [1, 10, 5], "End": [5, 20, 9]})
