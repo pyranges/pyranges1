@@ -333,12 +333,15 @@ def clear_kmer_memory() -> None:
 
 
 def _get_kmer_codon_table(genetic_code, k) -> dict[str, str]:
-    if (genetic_code, k) not in kmer_codon_tables:
-        all_codons = list(GENETIC_CODES["1"].keys())
+    is_custom = isinstance(genetic_code, dict)
+    key = (frozenset(genetic_code.items()) if is_custom else genetic_code, k)
+    if key not in kmer_codon_tables:
+        # codons missing from a custom code are left out, so that translate handles them according to `unknown`
+        all_codons = [codon for codon in GENETIC_CODES["1"] if not is_custom or codon in genetic_code]
         codon_table_multik = {
             multicodon: translate(multicodon, genetic_code=genetic_code)
             for multicodon in map("".join, itertools.product(*(all_codons for i in range(k))))
         }
-        kmer_codon_tables[(genetic_code, k)] = codon_table_multik
+        kmer_codon_tables[key] = codon_table_multik
 
-    return kmer_codon_tables[(genetic_code, k)]
+    return kmer_codon_tables[key]
