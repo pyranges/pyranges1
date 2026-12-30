@@ -132,6 +132,8 @@ def _to_gff_like(
         mode="w",
         sep="\t",
         quoting=csv.QUOTE_NONE,
+        # GTF and GFF3 write "." for a value that is not available, not an empty field.
+        na_rep=".",
     )
 
 
