@@ -562,7 +562,12 @@ def _to_bigbed(
     ends = df[END_COL].astype("int64").tolist()
 
     if rest_cols:
-        rest = df[rest_cols].astype(str).agg("\t".join, axis=1).tolist()
+        # pandas 3 keeps missing values missing in astype(str), which cannot be joined.
+        # Numbers need a spelling that parses as one; text takes BED's ".".
+        text = df[rest_cols].astype(str)
+        for col in rest_cols:
+            text[col] = text[col].mask(df[col].isna(), "NaN" if pd.api.types.is_numeric_dtype(df[col]) else ".")
+        rest = text.agg("\t".join, axis=1).tolist()
         vals = zip(chroms, starts, ends, rest, strict=True)
         sql = autosql or _build_bigbed_autosql(rest_cols, [self[c].dtype for c in rest_cols])
     else:
